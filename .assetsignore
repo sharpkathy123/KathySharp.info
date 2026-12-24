@@ -1,0 +1,6 @@
+# Files in the repo that are not part of the website.
+.git
+.github
+.vscode
+.assetsignore
+wrangler.jsonc
