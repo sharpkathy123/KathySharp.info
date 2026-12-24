@@ -202,7 +202,58 @@
 
         <!-- TAB 3: QUIZZES -->
         <section id="tab-quizzes" class="hidden flex-grow flex-col max-w-2xl mx-auto w-full">
-            <div class="glass-card rounded-2xl p-4 sm:p-6 border border-slate-800 flex flex-col items-center text-center">
+            <!-- Quiz mode switch -->
+            <div class="flex bg-slate-900 border border-slate-800 rounded-xl p-1 mb-3 self-center">
+                <button id="quizmode-recognition" onclick="setQuizMode('recognition')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition">Sound Recognition</button>
+                <button id="quizmode-classic" onclick="setQuizMode('classic')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition">Classic Drill</button>
+            </div>
+
+            <!-- Sound Recognition quiz -->
+            <div id="quiz-recognition" class="glass-card rounded-2xl p-4 sm:p-6 border border-slate-800 flex flex-col items-center text-center">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center text-xl font-bold mb-2">
+                    👂
+                </div>
+                <h2 class="text-lg sm:text-xl font-bold text-white mb-1">Sound Recognition</h2>
+                <p class="text-xs text-slate-400 mb-3">No spelling hints. Close sounds are mixed in, and the ones you miss come back sooner.</p>
+
+                <select id="recog-direction" onchange="setRecogDirection(this.value)" class="bg-slate-900 text-slate-200 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs mb-4 focus:outline-none focus:border-indigo-500">
+                    <option value="mixed">Mixed: both directions</option>
+                    <option value="hear">Hear the word, pick the symbol</option>
+                    <option value="see">See the symbol, pick the word</option>
+                </select>
+
+                <div class="w-full bg-slate-900 border border-slate-800 rounded-xl p-4 mb-4 flex flex-col items-center justify-center min-h-[9rem]">
+                    <button id="recog-play" onclick="playRecogPrompt()" class="w-16 h-16 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center text-2xl shadow-lg transition transform active:scale-95 mb-2 focus:outline-none">
+                        🔊
+                    </button>
+                    <div id="recog-prompt" class="text-3xl sm:text-4xl font-bold text-indigo-300 ipa-char mb-1"></div>
+                    <div id="recog-instructions" class="text-xs text-slate-400"></div>
+                </div>
+
+                <div id="recog-options" class="grid grid-cols-2 gap-2.5 w-full mb-3"></div>
+
+                <button id="recog-check" onclick="checkRecogSelection()" class="hidden w-full py-2 mb-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white rounded-lg text-xs font-medium transition active:scale-95" disabled>Check answer</button>
+
+                <div id="recog-feedback" class="w-full text-xs mb-3 min-h-[2rem]"></div>
+
+                <!-- Recognition progress -->
+                <div class="w-full border-t border-slate-800 pt-3 text-left">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Your recognition progress</span>
+                        <button onclick="resetRecognition()" class="text-[10px] text-slate-500 hover:text-rose-400 transition">Reset</button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-[10px] text-slate-400">This session</div><div id="recog-session" class="text-sm font-bold text-indigo-300">0 / 0</div></div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-[10px] text-slate-400">Known</div><div id="recog-known" class="text-sm font-bold text-emerald-400">0</div></div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-[10px] text-slate-400">Learning</div><div id="recog-learning" class="text-sm font-bold text-amber-400">0</div></div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-[10px] text-slate-400">Not seen</div><div id="recog-unseen" class="text-sm font-bold text-slate-300">0</div></div>
+                    </div>
+                    <div id="recog-missed" class="flex flex-wrap gap-1.5 items-center"></div>
+                </div>
+            </div>
+
+            <!-- Classic quiz -->
+            <div id="quiz-classic" class="hidden glass-card rounded-2xl p-4 sm:p-6 border border-slate-800 flex-col items-center text-center">
                 <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center text-xl font-bold mb-2">
                     🎯
                 </div>
@@ -259,6 +310,7 @@
     </footer>
 
     <!-- Application Script -->
+    <script src="ipa-recognition-core.js"></script>
     <script>
         document.getElementById('ai-timestamp').textContent = `Generated by AI | Code Updated: ${new Date().toLocaleString()}`;
 
@@ -365,6 +417,7 @@
             renderLesson(false);
             renderChart();
             setupQuiz();
+            setupRecognition();
             updateProgressView();
         });
 
@@ -425,7 +478,8 @@
                     
                     // Auto-play audio when navigating to the Quizzes tab
                     if (t === 'quizzes' && isAutoplayEnabled) {
-                        playQuizAudio();
+                        if (quizMode === 'classic') playQuizAudio();
+                        else if (recogQuestion && recogQuestion.direction === 'hear') playRecogPrompt();
                     }
                 } else {
                     el.classList.add('hidden');
@@ -723,6 +777,211 @@
                     });
                 }, 1000);
             }
+        }
+
+        // ================= SOUND RECOGNITION QUIZ =================
+        // Question rules and the review schedule live in ipa-recognition-core.js
+        // (checked by tests/ipa-recognition.test.mjs); this part draws them.
+        const RECOG_STORE = 'ipa_recognition_v1';
+        let quizMode = 'recognition';
+        let recogDirection = 'mixed';
+        let recogState = null;
+        let recogQuestion = null;
+        let recogKey = null;
+        let recogSelectedId = null;
+        let recogAnswered = false;
+        let recogSession = { asked: 0, right: 0 };
+        let recogAdvanceTimer = null;
+
+        const OPT_BASE = "recog-opt p-3 rounded-xl bg-slate-900 border text-slate-200 transition flex flex-col items-center justify-center focus:outline-none focus:ring-0";
+
+        function setupRecognition() {
+            try {
+                recogState = IPARecognition.loadState(localStorage.getItem(RECOG_STORE));
+                quizMode = localStorage.getItem('ipa_quiz_mode') || 'recognition';
+                recogDirection = localStorage.getItem('ipa_recog_direction') || 'mixed';
+            } catch (e) {
+                recogState = IPARecognition.newState();
+            }
+            document.getElementById('recog-direction').value = recogDirection;
+            setQuizMode(quizMode);
+            nextRecogQuestion();
+        }
+
+        function saveRecognition() {
+            try { localStorage.setItem(RECOG_STORE, JSON.stringify(recogState)); } catch (e) {}
+        }
+
+        function setQuizMode(mode) {
+            quizMode = mode === 'classic' ? 'classic' : 'recognition';
+            try { localStorage.setItem('ipa_quiz_mode', quizMode); } catch (e) {}
+            ['recognition', 'classic'].forEach(m => {
+                const panel = document.getElementById(`quiz-${m}`);
+                const btn = document.getElementById(`quizmode-${m}`);
+                const on = m === quizMode;
+                panel.classList.toggle('hidden', !on);
+                panel.classList.toggle('flex', on);
+                btn.className = on
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-medium transition bg-indigo-600 text-white shadow'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white';
+            });
+        }
+
+        function setRecogDirection(value) {
+            recogDirection = value;
+            try { localStorage.setItem('ipa_recog_direction', value); } catch (e) {}
+            nextRecogQuestion();
+        }
+
+        function recogDirections() {
+            return recogDirection === 'mixed' ? IPARecognition.DIRECTIONS : [recogDirection];
+        }
+
+        function nextRecogQuestion() {
+            clearTimeout(recogAdvanceTimer);
+            const pick = IPARecognition.nextItem(recogState, ipaData, recogDirections(), Math.random, recogKey);
+            recogKey = pick.key;
+            recogQuestion = IPARecognition.buildQuestion(ipaData, pick.sound, pick.direction);
+            recogSelectedId = null;
+            recogAnswered = false;
+            renderRecogQuestion();
+            updateRecogProgress();
+            if (isAutoplayEnabled && recogQuestion.direction === 'hear' && quizMode === 'recognition'
+                && !document.getElementById('tab-quizzes').classList.contains('hidden')) {
+                setTimeout(playRecogPrompt, 200);
+            }
+        }
+
+        function renderRecogQuestion() {
+            const q = recogQuestion;
+            const hear = q.direction === 'hear';
+            document.getElementById('recog-play').classList.toggle('hidden', !hear);
+            document.getElementById('recog-prompt').textContent = q.prompt;
+            document.getElementById('recog-instructions').textContent = hear
+                ? 'Listen to the word, then pick the symbol that fills the blank.'
+                : 'Which word has this sound? Tap each one to hear it, then check.';
+
+            const checkBtn = document.getElementById('recog-check');
+            checkBtn.classList.toggle('hidden', hear);
+            checkBtn.disabled = true;
+            document.getElementById('recog-feedback').innerHTML = '';
+
+            const box = document.getElementById('recog-options');
+            box.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.dataset.id = opt.id;
+                btn.className = `${OPT_BASE} border-slate-800 hover:border-indigo-500`;
+                if (hear) {
+                    btn.innerHTML = `<span class="text-xl font-bold text-indigo-400 ipa-char">/${opt.symbol}/</span>`;
+                    btn.onclick = () => answerRecog(opt.id);
+                } else {
+                    btn.innerHTML = `<span class="text-lg">🔊</span><span class="recog-word text-xs text-slate-400 mt-1">Word ${i + 1}</span>`;
+                    btn.onclick = () => selectRecogWord(opt);
+                }
+                box.appendChild(btn);
+            });
+        }
+
+        function playRecogPrompt() {
+            if (!recogQuestion) return;
+            const t = recogQuestion.target;
+            speakWord(t.speechCarrier, t.langCode);
+        }
+
+        function selectRecogWord(opt) {
+            speakWord(opt.speechCarrier, opt.langCode);
+            if (recogAnswered) return;
+            recogSelectedId = opt.id;
+            document.querySelectorAll('.recog-opt').forEach(b => {
+                const on = b.dataset.id === opt.id;
+                b.classList.toggle('border-indigo-500', on);
+                b.classList.toggle('bg-indigo-950/60', on);
+                b.classList.toggle('border-slate-800', !on);
+            });
+            document.getElementById('recog-check').disabled = false;
+        }
+
+        function checkRecogSelection() {
+            if (recogSelectedId) answerRecog(recogSelectedId);
+        }
+
+        function soundLabel(s) {
+            return `<span class="ipa-char font-bold text-indigo-300">/${s.symbol}/</span> as in <span class="font-semibold text-slate-100">"${s.nativeWord}"</span> <span class="ipa-char text-slate-400">${s.nativeIPA}</span>`;
+        }
+
+        function replayButton(s) {
+            return `<button onclick="speakWord('${s.speechCarrier.replace(/'/g, "\\'")}', '${s.langCode}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs transition active:scale-95">🔊 ${s.nativeWord} <span class="ipa-char text-indigo-300">/${s.symbol}/</span></button>`;
+        }
+
+        function answerRecog(selectedId) {
+            if (recogAnswered) return;
+            recogAnswered = true;
+            const q = recogQuestion;
+            const right = selectedId === q.target.id;
+            const chosen = q.options.find(o => o.id === selectedId);
+
+            IPARecognition.recordAnswer(recogState, recogKey, right);
+            saveRecognition();
+            recogSession.asked += 1;
+            if (right) recogSession.right += 1;
+
+            document.getElementById('recog-check').disabled = true;
+            document.querySelectorAll('.recog-opt').forEach(b => {
+                const opt = q.options.find(o => o.id === b.dataset.id);
+                const isTarget = opt.id === q.target.id;
+                const isChosen = opt.id === selectedId;
+                b.className = `${OPT_BASE} ${isTarget ? 'border-emerald-500 bg-emerald-900/40' : isChosen ? 'border-rose-500 bg-rose-900/40' : 'border-slate-800 opacity-70'}`;
+                if (q.direction === 'hear') {
+                    b.onclick = null;
+                    b.disabled = true;
+                } else {
+                    // Reveal each word; it can still be tapped to hear it.
+                    b.innerHTML = `<span class="text-sm font-semibold text-slate-100">🔊 ${opt.nativeWord}</span><span class="text-[11px] ipa-char text-indigo-300 mt-0.5">${opt.nativeIPA}</span>`;
+                }
+                b.blur();
+            });
+
+            const fb = document.getElementById('recog-feedback');
+            const next = `<button onclick="nextRecogQuestion()" class="mt-2 px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition active:scale-95">Next ›</button>`;
+            if (right) {
+                fb.innerHTML = `<div class="text-emerald-400 font-semibold">✅ Correct: ${soundLabel(q.target)}</div>${next}`;
+                if (q.direction === 'hear') playRecogPrompt();
+                recogAdvanceTimer = setTimeout(nextRecogQuestion, q.direction === 'hear' ? 2200 : 1800);
+            } else {
+                fb.innerHTML = `
+                    <div class="text-rose-400 font-semibold mb-1">❌ Not quite. Hear the two side by side:</div>
+                    <div class="text-slate-300 mb-1">Answer: ${soundLabel(q.target)}</div>
+                    <div class="text-slate-300 mb-2">You picked: ${soundLabel(chosen)}</div>
+                    <div class="flex flex-wrap gap-2 justify-center">${replayButton(q.target)}${replayButton(chosen)}</div>
+                    <div class="text-[10px] text-slate-500 mt-1">This one will come back in a few questions.</div>
+                    ${next}`;
+            }
+            updateRecogProgress();
+        }
+
+        function updateRecogProgress() {
+            const sum = IPARecognition.summary(recogState, ipaData, IPARecognition.DIRECTIONS);
+            document.getElementById('recog-session').textContent = `${recogSession.right} / ${recogSession.asked}`;
+            document.getElementById('recog-known').textContent = sum.known;
+            document.getElementById('recog-learning').textContent = sum.learning;
+            document.getElementById('recog-unseen').textContent = sum.unseen;
+            const missed = document.getElementById('recog-missed');
+            if (!sum.mostMissed.length) {
+                missed.innerHTML = `<span class="text-[11px] text-slate-500 italic">Your most-missed sounds will show here.</span>`;
+            } else {
+                missed.innerHTML = `<span class="text-[10px] text-slate-400 mr-1">Most missed:</span>` + sum.mostMissed.map(m =>
+                    `<button onclick="speakWord('${m.sound.speechCarrier.replace(/'/g, "\\'")}', '${m.sound.langCode}')" class="px-2 py-0.5 bg-rose-950/50 border border-rose-900 text-rose-200 rounded-lg text-xs"><span class="ipa-char font-bold">/${m.sound.symbol}/</span> <span class="text-slate-400">${m.sound.nativeWord} ×${m.misses}</span></button>`
+                ).join('');
+            }
+        }
+
+        function resetRecognition() {
+            if (!confirm('Reset your sound-recognition progress?')) return;
+            recogState = IPARecognition.newState();
+            recogSession = { asked: 0, right: 0 };
+            saveRecognition();
+            nextRecogQuestion();
         }
 
         function updateProgressView() {
