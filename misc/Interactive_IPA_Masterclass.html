@@ -670,8 +670,9 @@
             feedback.textContent = '';
             feedback.className = "h-8 text-xs font-semibold flex items-center justify-center";
 
-            // Filter out diacritics/stress marks from audio ear-training quiz pool
-            const quizEligibleSounds = ipaData.filter(s => s.cat !== 'diacritics');
+            // Both quizzes share one rule for which sounds can be tested by ear
+            // (see ipa-recognition-core.js).
+            const quizEligibleSounds = IPARecognition.eligibleSounds(ipaData);
 
             // Refill deck when empty to ensure all sounds are tested before repeating
             if (quizDeck.length === 0) {
