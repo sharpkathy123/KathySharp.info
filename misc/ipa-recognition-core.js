@@ -27,9 +27,15 @@
     // others become known, so the quiz works through every sound.
     const WORKING_SET = 10;
 
-    // Sounds the quiz can test: diacritics are marks, not sounds of their own.
+    // The page teaches American English, and the quiz can only test a sound
+    // the audio really makes. So a quiz sound must be a sound (diacritics are
+    // marks) whose example is spoken in American English; reference sounds
+    // from other accents or languages (like British "lot" /ɒ/, which an
+    // American voice says as /ɑ/) stay in Lessons and the Chart.
+    const QUIZ_LANG = 'en-US';
+
     function eligibleSounds(data) {
-        return data.filter(s => s.cat !== 'diacritics');
+        return data.filter(s => s.cat !== 'diacritics' && s.langCode === QUIZ_LANG);
     }
 
     // Compare sounds, not spellings of the transcription: drop stress and
@@ -250,7 +256,7 @@
     }
 
     const api = {
-        DIRECTIONS, OPTION_COUNT, INTERVALS, KNOWN_BOX, WORKING_SET,
+        DIRECTIONS, OPTION_COUNT, INTERVALS, KNOWN_BOX, WORKING_SET, QUIZ_LANG,
         eligibleSounds, normalizeIPA, containsSound, sameSound, similarity,
         blankedIPA, buildQuestion, itemKey, newState, loadState, nextItem,
         recordAnswer, summary

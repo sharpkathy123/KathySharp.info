@@ -25,6 +25,10 @@ const failures = [];
 const fail = (msg) => { if (!failures.includes(msg)) failures.push(msg); };
 
 const pool = R.eligibleSounds(data);
+// Every sound the quizzes test is spoken in the page's accent, and the
+// classic quiz uses the same rule rather than its own list.
+pool.forEach(s => { if (s.langCode !== R.QUIZ_LANG) fail(`${s.id}: spoken in ${s.langCode}, not ${R.QUIZ_LANG}`); });
+if (!/quizEligibleSounds = IPARecognition\.eligibleSounds\(ipaData\)/.test(html)) fail('Classic quiz does not use the shared quiz-sound rule');
 if (pool.length < R.OPTION_COUNT) fail('Too few sounds for a question');
 
 for (const target of pool) {
