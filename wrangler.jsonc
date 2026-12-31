@@ -4,6 +4,10 @@
 {
   "name": "kathysharp-info",
   "compatibility_date": "2026-12-17",
+  // Writes the "last updated" dates into pages before they are uploaded.
+  "build": {
+    "command": "node .github/stamp-dates.mjs"
+  },
   "assets": {
     "directory": "."
   }
