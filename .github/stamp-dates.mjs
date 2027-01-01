@@ -32,6 +32,7 @@ function stamp(page, label, files) {
     console.log(`${page}: ${label}: ${date} at ${time}`);
 }
 
+stamp('index.html', 'Updated', ['index.html']);
 stamp('misc/index.html', 'Last updated', ['misc/index.html']);
 stamp('misc/Interactive_IPA_Masterclass.html', 'Code Updated', [
     'misc/Interactive_IPA_Masterclass.html',
