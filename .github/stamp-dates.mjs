@@ -39,4 +39,6 @@ stamp('misc/Interactive_IPA_Masterclass.html', 'Code Updated', [
     'misc/ipa-recognition-core.js',
     'misc/ipa-course.css',
     'misc/ipa-sw.js',
+    'misc/ipa-course.webmanifest',
+    'misc/ipa-icon.svg',
 ]);

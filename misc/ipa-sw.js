@@ -2,7 +2,10 @@
 // get the latest version; the saved copy is used only when the network fails.
 const CACHE = 'ipa-course-v1';
 const PAGE = './Interactive_IPA_Masterclass.html';
-const ASSETS = ['./ipa-course.css', './ipa-recognition-core.js'];
+const ASSETS = [
+    './ipa-course.css', './ipa-recognition-core.js', './ipa-course.webmanifest',
+    './ipa-icon.svg', './ipa-icon-180.png', './ipa-icon-192.png', './ipa-icon-512.png',
+];
 
 // The host redirects the .html address to the one without it, and a browser
 // rejects a saved redirected response for a page load, so save a plain copy.
